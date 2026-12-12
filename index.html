@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Cat</title>
+<meta name="claude:search" content="A study timer game with a virtual pet cat. You study to earn fish and feed the cat; if you stop, it gets sick and can die, and a new cat comes out of a box. A cozy Tamagotchi-like focus timer in a night-time room.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9e6f7;--card:#fff;--ink:#27224a;--soft:#5f5986;--line:#d5d0ee;--accent:#ffc24b;--wall:#b9b3e6;--floor:#c98f6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#16132b;--card:#221e40;--ink:#f1eeff;--soft:#aaa3d4;--line:#38325f;--wall:#2f2a5c;--floor:#6e4a45}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16132b;--card:#221e40;--ink:#f1eeff;--soft:#aaa3d4;--line:#38325f;--wall:#2f2a5c;--floor:#6e4a45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:20px 16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+h1,h2,.time{font-family:Fredoka,system-ui,sans-serif;margin:0}
+header{grid-column:1/-1}h1{font-size:2rem}h2{font-size:1.15rem;margin-bottom:8px}
+header p{margin:0;color:var(--soft)}
+section{background:var(--card);border-radius:20px;padding:16px}
+svg{display:block;width:100%;border-radius:14px}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:8px}
+.bar i{display:block;height:100%;transition:width .3s}
+button,select{font:700 1rem Nunito,system-ui,sans-serif;border-radius:12px;padding:10px 14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#2a1d00}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.time{font-size:4rem;text-align:center;font-variant-numeric:tabular-nums}
+#box{cursor:pointer}.wig{animation:w 1s infinite}
+@keyframes w{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-5deg)}88%{transform:rotate(5deg)}}
+.wig{transform-origin:335px 250px}
+@media(prefers-reduced-motion:reduce){.wig{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Study Cat</h1><p>Your cat eats only when you study.</p></header>
+
+<section>
+<svg viewBox="0 0 400 300" role="img" aria-label="Your cat in its room">
+<rect width="400" height="300" style="fill:var(--wall)"/>
+<rect y="220" width="400" height="80" style="fill:var(--floor)"/>
+<rect x="30" y="30" width="100" height="100" rx="50" fill="#171a45"/>
+<circle cx="95" cy="62" r="16" fill="#ffe9a8"/><circle cx="55" cy="60" r="2" fill="#fff"/><circle cx="70" cy="100" r="2" fill="#fff"/>
+<ellipse cx="180" cy="258" rx="115" ry="22" fill="#e0708a" opacity=".7"/>
+<g id="cat"></g>
+<g id="box" tabindex="0" role="button" aria-label="Cardboard box">
+<path d="M295 205h80v60h-80z" fill="#c9965a"/><path id="lid" d="M295 205l-12-18h45l7 18 7-18h45l-12 18z" fill="#dcae72"/>
+<text x="335" y="243" text-anchor="middle" font-size="22" font-weight="700" fill="#5c3b1c">?</text>
+</g>
+</svg>
+<h2 id="name" style="margin-top:12px"></h2>
+<p id="mood" aria-live="polite" style="margin:0 0 10px;color:var(--soft)"></p>
+<div>Tummy <span id="fv"></span></div><div class="bar"><i id="fb" style="background:#ffa62b"></i></div>
+<div>Health <span id="hv"></span></div><div class="bar"><i id="hb" style="background:#3fbf8a"></i></div>
+<div class="row"><button class="main" id="feed">Feed one fish</button><span id="fish"></span></div>
+</section>
+
+<div style="display:grid;gap:16px">
+<section>
+<h2>Study session</h2>
+<div class="time" id="time">25:00</div>
+<div class="row" style="justify-content:center">
+<select id="len" aria-label="Session length"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="50">50 min</option></select>
+<button class="main" id="go">Start studying</button>
+<button id="reset">Reset</button>
+</div>
+<p id="note" aria-live="polite" style="text-align:center;margin:8px 0 0"></p>
+</section>
+<section>
+<h2>Daily study goal</h2>
+<div class="row"><select id="goal" aria-label="Daily goal"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select><span id="today"></span></div>
+<p style="color:var(--soft);margin-bottom:0">Meeting your goal earns enough fish for a full day. An empty tummy makes your cat sick, then it dies.</p>
+</section>
+<section>
+<h2>Cats you’ve cared for</h2>
+<div id="past"></div>
+<div class="row" style="margin-top:12px"><button id="demo">Try fast-forward</button></div>
+</section>
+</div>
+</main>
+<script>
+const NAMES=['Mochi','Biscuit','Luna','Pepper','Waffle','Noodle','Olive','Pumpkin'];
+const COLORS=['#f4a24c','#8d8a99','#f5efe4','#4b4560','#c98a5e'];
+const KEY='studycat1',$=id=>document.getElementById(id);
+const fresh=n=>({n,name:NAMES[n%NAMES.length],color:COLORS[n%COLORS.length],full:70,health:100,age:0,studied:0});
+let S={cat:fresh(0),fish:0,goal:60,past:[],ses:null,day:'',today:0,last:Date.now()};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.cat)S=d}catch(e){}
+let backup=null,drawn='';
+const save=()=>{if(backup)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+function tick(){
+  const now=Date.now(),dt=Math.max(0,now-S.last)*(backup?600:1)/60000; // minutes
+  S.last=now;
+  const day=new Date().toDateString();
+  if(S.day!==day){S.day=day;S.today=0}
+  const c=S.cat;
+  if(c.health>0&&S.ses&&!S.ses.paused){
+    const m=Math.min(dt,S.ses.left);
+    S.ses.left-=m;S.today+=m;c.studied+=m;
+    S.fish+=m*(100/S.goal)/25; // one fish = 25 tummy points
+    if(S.ses.left<=0.001){S.ses=null;S.done=true}
+  }
+  let t=dt;
+  while(t>0&&c.health>0){
+    const s=Math.min(t,10);t-=s;c.age+=s;
+    c.full=Math.max(0,c.full-s*100/1440);
+    const rate=c.full<25?-50:c.full>50?30:0; // health per day
+    c.health=Math.min(100,c.health+s*rate/1440);
+    if(c.health<=0){c.health=0;S.ses=null}
+  }
+  render();save();
+}
+
+function catSVG(c,state){
+  if(state==='dead')return `<g transform="translate(180 225)"><ellipse cy="28" rx="55" ry="10" fill="#0003"/><path d="M-35 30v-60a35 35 0 0 1 70 0v60z" fill="#a9a6b8"/><text y="-18" text-anchor="middle" font-size="16" font-weight="700" fill="#35304a">${c.name}</text><text y="6" text-anchor="middle" font-size="20">🐾</text></g>`;
+  const sick=state==='sick'||state==='critical',col=c.color;
+  const eyes=sick?'<path d="M-26-12l14 6M26-12l-14 6" stroke="#222" stroke-width="4" stroke-linecap="round"/>':'<circle cx="-18" cy="-8" r="6" fill="#222"/><circle cx="18" cy="-8" r="6" fill="#222"/>';
+  const mouth=state==='happy'?'<path d="M-12 12q6 9 12 0q6 9 12 0" fill="none" stroke="#222" stroke-width="3"/>':'<path d="M-10 19q10-10 20 0" fill="none" stroke="#222" stroke-width="3"/>';
+  return `<g transform="translate(180 ${state==='critical'?190:175})${state==='critical'?' rotate(-9)':''}">
+  <path d="M45 65q65 5 45-50" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round"/>
+  <ellipse cy="48" rx="58" ry="45" fill="${col}"/>
+  <path d="M-48-20L-45-78L-8-48zM48-20L45-78L8-48z" fill="${col}"/>
+  <ellipse cy="-8" rx="55" ry="46" fill="${col}"/>
+  ${eyes}<path d="M-5 3h10l-5 6z" fill="#e0708a"/>${mouth}
+  <path d="M-30 8h-35M-30 16l-32 8M30 8h35M30 16l32 8" stroke="#888" stroke-width="2"/>
+  <ellipse cx="-22" cy="88" rx="17" ry="10" fill="${col}"/><ellipse cx="22" cy="88" rx="17" ry="10" fill="${col}"/>
+  ${sick?'<rect x="8" y="18" width="34" height="6" rx="3" fill="#fff" stroke="#c33" transform="rotate(20 8 18)"/><text x="48" y="-48" font-size="26">💧</text>':''}</g>`;
+}
+
+function render(){
+  const c=S.cat,h=c.health;
+  const st=h<=0?'dead':h<30?'critical':h<60?'sick':c.full<40?'hungry':'happy';
+  if(drawn!==st+c.n){drawn=st+c.n;$('cat').innerHTML=catSVG(c,st)}
+  $('name').textContent=c.name+', cat #'+(c.n+1);
+  $('mood').textContent={happy:'Purring happily.',hungry:'Hungry. A study session would earn some fish.',sick:'Sick. Feed me until my tummy is over half full.',critical:'Very sick. Study and feed me now.',dead:`${c.name} has died. Something is moving in the box. Tap it.`}[st];
+  for(const[v,k]of[['f',c.full],['h',h]]){$(v+'v').textContent=Math.ceil(k)+'%';$(v+'b').style.width=k+'%'}
+  $('fish').textContent='🐟 '+Math.floor(S.fish+1e-6)+' in the bowl';
+  $('feed').disabled=st==='dead'||S.fish<0.999||c.full>95;
+  const left=S.ses?S.ses.left:+$('len').value;
+  const sec=Math.ceil(left*60-0.01);
+  $('time').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  $('go').textContent=!S.ses?'Start studying':S.ses.paused?'Resume':'Pause';
+  $('reset').disabled=!S.ses;
+  $('note').textContent=S.done&&!S.ses?'Session complete! Your fish are in the bowl.':'';
+  $('go').disabled=st==='dead';$('len').disabled=!!S.ses;
+  $('box').classList.toggle('wig',st==='dead');
+  $('today').textContent=Math.floor(S.today)+' min studied today';
+  $('goal').value=S.goal;
+  $('past').textContent=S.past.length?S.past.map(p=>`${p.name}: lived ${p.days} days, ${p.min} study minutes`).join(' | '):'Only this one so far. Keep it that way.';
+}
+
+function openBox(){
+  const c=S.cat;
+  if(c.health>0){$('mood').textContent='The box is quiet. Take good care of this cat.';return}
+  S.past.unshift({name:c.name,days:(c.age/1440).toFixed(1),min:Math.floor(c.studied)});
+  S.cat=fresh(c.n+1);tick();
+}
+$('box').onclick=openBox;
+$('box').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBox()}};
+$('feed').onclick=()=>{S.fish=Math.max(0,S.fish-1);S.cat.full=Math.min(100,S.cat.full+25);tick()};
+$('go').onclick=()=>{tick();if(S.ses)S.ses.paused=!S.ses.paused;else{S.ses={left:+$('len').value};S.done=false}tick()};
+$('reset').onclick=()=>{tick();S.ses=null;tick()};
+$('len').onchange=render;
+$('goal').onchange=e=>{S.goal=+e.target.value;tick()};
+$('demo').onclick=()=>{
+  tick();
+  if(backup){S=backup;backup=null;drawn=''}else backup=JSON.parse(JSON.stringify(S));
+  $('demo').textContent=backup?'Exit fast-forward':'Try fast-forward';
+  tick();
+};
+tick();setInterval(tick,250);
+</script>
+</body>
+</html>
